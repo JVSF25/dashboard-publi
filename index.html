@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard Financeiro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── Reset & Base ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0f1117;
+  --surface:  #181c25;
+  --card:     #1e2330;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --txt:      #e8eaf0;
+  --txt2:     #8b90a0;
+  --txt3:     #55596a;
+  --green:    #1fba8c;
+  --green2:   #0d7a5c;
+  --red:      #e05b40;
+  --red2:     #8f2f1f;
+  --blue:     #4a8ef0;
+  --amber:    #e8a422;
+  --purple:   #8b6fe0;
+  --radius:   10px;
+  --radius-lg:16px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── Login Screen ────────────────────────────────── */
+#login-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+}
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+.login-card .logo {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  border-radius: 12px;
+  margin: 0 auto 1.25rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.login-card h1 {
+  font-size: 18px; font-weight: 600;
+  color: var(--txt); margin-bottom: 6px;
+}
+.login-card p {
+  font-size: 13px; color: var(--txt2);
+  margin-bottom: 1.75rem;
+}
+.login-card input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--txt);
+  font-size: 14px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  outline: none;
+  transition: border-color .2s;
+}
+.login-card input:focus { border-color: var(--green); }
+.login-card button {
+  width: 100%;
+  background: var(--green);
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px;
+  cursor: pointer;
+  transition: background .2s, transform .1s;
+}
+.login-card button:hover  { background: #18a07a; }
+.login-card button:active { transform: scale(0.98); }
+.login-card .err {
+  color: var(--red);
+  font-size: 13px;
+  margin-top: 10px;
+  min-height: 20px;
+}
+
+/* ── App Shell ───────────────────────────────────── */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.logo-h { display: flex; align-items: center; gap: 10px; }
+.logo-h .dot {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  border-radius: 8px;
+}
+.logo-h span { font-weight: 600; font-size: 15px; letter-spacing: -0.3px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.badge-pilot {
+  background: rgba(232,164,34,.15);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: .3px;
+}
+.btn-refresh {
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--txt2);
+  font-size: 13px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-refresh:hover { background: var(--card); color: var(--txt); }
+.btn-logout {
+  background: transparent;
+  border: none;
+  color: var(--txt3);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px;
+  transition: color .2s;
+}
+.btn-logout:hover { color: var(--red); }
+.last-update { font-size: 12px; color: var(--txt3); }
+
+main { padding: 1.5rem; flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+/* ── Loading ─────────────────────────────────────── */
+#loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--txt2);
+  font-size: 13px;
+}
+.spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Filters ─────────────────────────────────────── */
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  align-items: center;
+}
+.filters label { font-size: 12px; color: var(--txt3); }
+.filters select {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--txt);
+  font-size: 13px;
+  padding: 7px 12px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .2s;
+}
+.filters select:focus { border-color: var(--green); }
+
+/* ── KPI Cards ───────────────────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s;
+}
+.kpi:hover { border-color: var(--border2); }
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.kpi.ent::before { background: var(--green); }
+.kpi.sai::before { background: var(--red); }
+.kpi.res::before { background: var(--blue); }
+.kpi.cli::before { background: var(--purple); }
+.kpi .lbl { font-size: 11px; color: var(--txt3); font-weight: 500; letter-spacing: .4px; text-transform: uppercase; margin-bottom: 8px; }
+.kpi .val { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: var(--txt); }
+.kpi .sub { font-size: 11px; color: var(--txt3); margin-top: 4px; }
+.kpi.ent .val { color: var(--green); }
+.kpi.sai .val { color: var(--red); }
+
+/* ── Chart Grid ──────────────────────────────────── */
+.charts-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-bottom: 12px; }
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  transition: border-color .2s;
+}
+.chart-card:hover { border-color: var(--border2); }
+.chart-card h2 { font-size: 13px; font-weight: 600; color: var(--txt2); margin-bottom: 14px; letter-spacing: .2px; }
+.chart-card.full { grid-column: 1 / -1; }
+.legend { display: flex; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
+.legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--txt3); }
+.legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+
+/* ── Table ───────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  font-weight: 600; color: var(--txt3);
+  text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap; letter-spacing: .3px;
+  font-size: 11px; text-transform: uppercase;
+}
+td { padding: 8px 10px; color: var(--txt); border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+td.num, th.num { text-align: right; }
+.pill {
+  display: inline-block; font-size: 10px;
+  padding: 2px 8px; border-radius: 20px;
+  font-weight: 600; letter-spacing: .2px;
+}
+.pill.pos { background: rgba(31,186,140,.15); color: var(--green); }
+.pill.neg { background: rgba(224,91,64,.15); color: var(--red); }
+.pill.neu { background: rgba(139,144,160,.1); color: var(--txt3); }
+.bar-wrap { display: flex; align-items: center; gap: 6px; }
+.bar-inline { height: 4px; border-radius: 2px; display: inline-block; min-width: 2px; }
+
+/* ── Responsive ──────────────────────────────────── */
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .charts-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 500px) {
+  .kpis { grid-template-columns: 1fr; }
+  header { padding: 0 1rem; }
+  main { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="logo">📊</div>
+    <h1>Dashboard Financeiro</h1>
+    <p>Acesso restrito — informe o token de acesso</p>
+    <input type="text"      id="inp-url"   placeholder="URL do Apps Script (doGet)" />
+    <input type="password"  id="inp-token" placeholder="Token de acesso" />
+    <button onclick="login()">Entrar</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ── APP ──────────────────────────────────────── -->
+<div id="app">
+  <header>
+    <div class="logo-h">
+      <div class="dot"></div>
+      <span>Dashboard Financeiro</span>
+      <span class="badge-pilot">PILOTO</span>
+    </div>
+    <div class="header-right">
+      <span class="last-update" id="last-update"></span>
+      <button class="btn-refresh" onclick="loadData()">↻ Atualizar</button>
+      <button class="btn-logout"  onclick="logout()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="loading">
+      <div class="spinner"></div>
+      <span>Carregando dados...</span>
+    </div>
+
+    <div id="content" style="display:none">
+
+      <!-- Filtros -->
+      <div class="filters">
+        <label>Cliente</label>
+        <select id="fCliente"><option value="">Todos os clientes</option></select>
+        <label>Competência</label>
+        <select id="fMes"><option value="">Todos os meses</option></select>
+        <label>Fonte</label>
+        <select id="fFonte">
+          <option value="">Entradas + Saídas</option>
+          <option value="ENTRADA">Só entradas</option>
+          <option value="SAIDA">Só saídas</option>
+        </select>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpis">
+        <div class="kpi ent">
+          <div class="lbl">Total entradas</div>
+          <div class="val" id="kEnt">—</div>
+          <div class="sub" id="kEntN">—</div>
+        </div>
+        <div class="kpi sai">
+          <div class="lbl">Total saídas</div>
+          <div class="val" id="kSai">—</div>
+          <div class="sub" id="kSaiN">—</div>
+        </div>
+        <div class="kpi res">
+          <div class="lbl">Resultado</div>
+          <div class="val" id="kRes">—</div>
+          <div class="sub" id="kMarg">margem —</div>
+        </div>
+        <div class="kpi cli">
+          <div class="lbl">Clientes ativos</div>
+          <div class="val" id="kCli">—</div>
+          <div class="sub" id="kProj">—</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <h2>Evolução mensal</h2>
+          <div class="legend">
+            <span><i style="background:#1fba8c"></i>Entradas</span>
+            <span><i style="background:#e05b40"></i>Saídas</span>
+            <span><i style="background:#4a8ef0"></i>Resultado</span>
+          </div>
+          <div style="position:relative;height:220px"><canvas id="cMensal"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h2>Entradas por tipo</h2>
+          <div style="position:relative;height:180px"><canvas id="cTipo"></canvas></div>
+          <div id="legTipo" class="legend" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- Resultado por cliente -->
+      <div class="chart-card full" style="margin-bottom:12px">
+        <h2>Resultado por cliente (top 15)</h2>
+        <div style="position:relative" id="wrapCliente"><canvas id="cCliente"></canvas></div>
+      </div>
+
+      <!-- Tabela -->
+      <div class="chart-card full">
+        <h2>Detalhamento por cliente</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Cliente</th>
+              <th class="num">Entradas</th>
+              <th class="num">Saídas</th>
+              <th class="num">Resultado</th>
+              <th class="num">Margem</th>
+              <th>Visual</th>
+            </tr></thead>
+            <tbody id="tBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /app -->
+
+<script>
+// ── Config & State ───────────────────────────────
+let API_URL   = "";
+let API_TOKEN = "";
+let RAW_DATA  = [];
+let CHARTS    = {};
+
+const MESES_PT = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+// ── Persist login ────────────────────────────────
+function login() {
+  const url   = document.getElementById('inp-url').value.trim();
+  const token = document.getElementById('inp-token').value.trim();
+  const err   = document.getElementById('login-err');
+
+  if (!url || !token) { err.textContent = 'Preencha a URL e o token.'; return; }
+
+  API_URL   = url;
+  API_TOKEN = token;
+
+  sessionStorage.setItem('dash_url',   API_URL);
+  sessionStorage.setItem('dash_token', API_TOKEN);
+
+  err.textContent = '';
+  showApp();
+  loadData();
+}
+
+function logout() {
+  sessionStorage.clear();
+  location.reload();
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+}
+
+// ── Load data from Apps Script ───────────────────
+async function loadData() {
+  document.getElementById('loading').style.display  = 'flex';
+  document.getElementById('content').style.display  = 'none';
+
+  try {
+    const res  = await fetch(`${API_URL}?token=${encodeURIComponent(API_TOKEN)}`);
+    const json = await res.json();
+
+    if (!json.ok) throw new Error(json.erro || 'Erro na API');
+
+    // Filtra só linhas com cliente real
+    RAW_DATA = json.dados.filter(r =>
+      r['FONTE'] && r['CLIENTE'] &&
+      r['CLIENTE'] !== '— SEM VÍNCULO —' &&
+      r['VALOR (R$)'] !== '' && r['VALOR (R$)'] !== null
+    ).map(r => ({
+      fo:  r['FONTE'],
+      cl:  r['CLIENTE'],
+      val: parseFloat(r['VALOR (R$)']) || 0,
+      tp:  r['TIPO_MOVIMENTO'] || '',
+      mes: (r['COMPETÊNCIA'] || '').slice(0, 7),
+      ref: r['REFERÊNCIA'] || '',
+      desc:r['DESCRIÇÃO'] || '',
+    }));
+
+    populateFilters();
+    update();
+
+    document.getElementById('last-update').textContent =
+      'Atualizado ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+
+  } catch(e) {
+    document.getElementById('loading').innerHTML =
+      `<div style="color:#e05b40;font-size:13px">Erro ao carregar: ${e.message}<br><br>
+       <button class="btn-refresh" onclick="loadData()" style="margin:0 auto">Tentar novamente</button></div>`;
+  }
+}
+
+// ── Filtros ──────────────────────────────────────
+function populateFilters() {
+  const selCli = document.getElementById('fCliente');
+  const selMes = document.getElementById('fMes');
+
+  selCli.innerHTML = '<option value="">Todos os clientes</option>';
+  selMes.innerHTML = '<option value="">Todos os meses</option>';
+
+  const clientes = [...new Set(RAW_DATA.map(r => r.cl))].sort();
+  const meses    = [...new Set(RAW_DATA.map(r => r.mes))].filter(Boolean).sort();
+
+  clientes.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c;
+    o.textContent = c.length > 35 ? c.slice(0, 33) + '…' : c;
+    selCli.appendChild(o);
+  });
+
+  meses.forEach(m => {
+    const o  = document.createElement('option');
+    const [y, mo] = m.split('-');
+    o.value = m;
+    o.textContent = MESES_PT[parseInt(mo)] + '/' + y;
+    selMes.appendChild(o);
+  });
+
+  selCli.onchange = selMes.onchange = document.getElementById('fFonte').onchange = update;
+}
+
+function getFiltered() {
+  const cli = document.getElementById('fCliente').value;
+  const mes = document.getElementById('fMes').value;
+  const fon = document.getElementById('fFonte').value;
+  return RAW_DATA.filter(r =>
+    (!cli || r.cl === cli) &&
+    (!mes || r.mes === mes) &&
+    (!fon || r.fo === fon)
+  );
+}
+
+// ── Format helpers ───────────────────────────────
+const fmt = v => {
+  const abs = Math.abs(v);
+  const s = abs >= 1e6
+    ? (abs / 1e6).toFixed(2) + 'M'
+    : abs >= 1e3
+    ? (abs / 1e3).toFixed(0) + 'k'
+    : abs.toFixed(0);
+  return (v < 0 ? '-' : '') + 'R$ ' + s;
+};
+const fmtFull = v =>
+  (v < 0 ? '-' : '') + 'R$ ' +
+  Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ── Update all ───────────────────────────────────
+function update() {
+  const data = getFiltered();
+  const ent  = data.filter(r => r.fo === 'ENTRADA');
+  const sai  = data.filter(r => r.fo === 'SAIDA');
+  const sumE = ent.reduce((a, r) => a + r.val, 0);
+  const sumS = sai.reduce((a, r) => a + r.val, 0);
+  const res  = sumE + sumS;
+  const marg = sumE > 0 ? (res / sumE * 100) : 0;
+  const clis = [...new Set(data.map(r => r.cl))];
+
+  document.getElementById('kEnt').textContent  = fmt(sumE);
+  document.getElementById('kEntN').textContent = ent.length + ' lançamentos';
+  document.getElementById('kSai').textContent  = fmt(sumS);
+  document.getElementById('kSaiN').textContent = sai.length + ' lançamentos';
+  document.getElementById('kRes').textContent  = fmt(res);
+  document.getElementById('kRes').style.color  = res >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('kMarg').textContent = 'margem ' + marg.toFixed(1) + '%';
+  document.getElementById('kCli').textContent  = clis.length;
+  document.getElementById('kProj').textContent = data.length + ' lançamentos';
+
+  drawMensal(data);
+  drawTipo(ent);
+  drawClientes(data);
+  drawTable(data);
+}
+
+// ── Chart helpers ────────────────────────────────
+function dc(id) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
+}
+
+const CHART_OPTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+};
+
+// ── Mensal ───────────────────────────────────────
+function drawMensal(data) {
+  dc('cMensal');
+  const meses  = [...new Set(data.map(r => r.mes))].filter(Boolean).sort();
+  const entM   = meses.map(m => data.filter(r => r.mes === m && r.fo === 'ENTRADA').reduce((a,r)=>a+r.val,0));
+  const saiM   = meses.map(m => data.filter(r => r.mes === m && r.fo === 'SAIDA').reduce((a,r)=>a+r.val,0));
+  const resM   = meses.map((_, i) => entM[i] + saiM[i]);
+  const labels = meses.map(m => { const [y,mo] = m.split('-'); return MESES_PT[parseInt(mo)] + '/' + y.slice(2); });
+
+  CHARTS['cMensal'] = new Chart(document.getElementById('cMensal'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Entradas', data: entM, backgroundColor: '#1fba8c', borderRadius: 4, order: 2 },
+        { label: 'Saídas',   data: saiM, backgroundColor: '#e05b40', borderRadius: 4, order: 2 },
+        { label: 'Resultado', data: resM, type: 'line',
+          borderColor: '#4a8ef0', backgroundColor: 'transparent',
+          pointBackgroundColor: '#4a8ef0', pointRadius: 4,
+          borderWidth: 2, order: 1 },
+      ]
+    },
+    options: {
+      ...CHART_OPTS,
+      scales: {
+        x: { ticks: { color: '#55596a', font: { size: 11 }, autoSkip: false, maxRotation: 40 }, grid: { display: false } },
+        y: { ticks: { color: '#55596a', font: { size: 11 }, callback: v => fmt(v) }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtFull(ctx.raw) } }
+      }
+    }
+  });
+}
+
+// ── Tipo ─────────────────────────────────────────
+function drawTipo(entradas) {
+  dc('cTipo');
+  const tipos = {};
+  entradas.forEach(r => { tipos[r.tp] = (tipos[r.tp] || 0) + r.val; });
+  const labels = Object.keys(tipos);
+  const vals   = Object.values(tipos);
+  const total  = vals.reduce((a, v) => a + v, 0);
+  const colors = ['#1fba8c','#4a8ef0','#e8a422','#e05b40','#8b6fe0'];
+
+  CHARTS['cTipo'] = new Chart(document.getElementById('cTipo'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: vals, backgroundColor: colors.slice(0, labels.length), borderWidth: 0 }] },
+    options: {
+      ...CHART_OPTS,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + fmt(ctx.raw) + ' (' + (ctx.raw/total*100).toFixed(1) + '%)' } }
+      }
+    }
+  });
+
+  document.getElementById('legTipo').innerHTML = labels.map((l, i) =>
+    `<span><i style="background:${colors[i]};width:8px;height:8px;border-radius:2px;display:inline-block"></i> ${l} ${(vals[i]/total*100).toFixed(0)}%</span>`
+  ).join('');
+}
+
+// ── Clientes ─────────────────────────────────────
+function drawClientes(data) {
+  dc('cCliente');
+  const mapa = {};
+  data.forEach(r => {
+    if (!mapa[r.cl]) mapa[r.cl] = { e: 0, s: 0 };
+    if (r.fo === 'ENTRADA') mapa[r.cl].e += r.val; else mapa[r.cl].s += r.val;
+  });
+  const sorted = Object.entries(mapa)
+    .map(([cl, v]) => ({ cl, res: v.e + v.s }))
+    .sort((a, b) => b.res - a.res)
+    .slice(0, 15);
+
+  const labels = sorted.map(r => r.cl.length > 24 ? r.cl.slice(0, 22) + '…' : r.cl);
+  const vals   = sorted.map(r => r.res);
+  const bgs    = vals.map(v => v >= 0 ? '#1fba8c' : '#e05b40');
+
+  const wrap = document.getElementById('wrapCliente');
+  wrap.style.height = Math.max(300, sorted.length * 42 + 60) + 'px';
+
+  CHARTS['cCliente'] = new Chart(document.getElementById('cCliente'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: vals, backgroundColor: bgs, borderRadius: 4, borderWidth: 0 }] },
+    options: {
+      ...CHART_OPTS,
+      indexAxis: 'y',
+      scales: {
+        x: { ticks: { color: '#55596a', font: { size: 11 }, callback: v => fmt(v) }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8b90a0', font: { size: 11 } }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => fmtFull(ctx.raw) } }
+      }
+    }
+  });
+}
+
+// ── Tabela ───────────────────────────────────────
+function drawTable(data) {
+  const mapa = {};
+  data.forEach(r => {
+    if (!mapa[r.cl]) mapa[r.cl] = { e: 0, s: 0 };
+    if (r.fo === 'ENTRADA') mapa[r.cl].e += r.val; else mapa[r.cl].s += r.val;
+  });
+
+  const rows   = Object.entries(mapa)
+    .map(([cl, v]) => ({ cl, e: v.e, s: v.s, res: v.e + v.s, marg: v.e > 0 ? (v.e+v.s)/v.e*100 : null }))
+    .sort((a, b) => b.res - a.res);
+  const maxAbs = Math.max(...rows.map(r => Math.abs(r.res)), 1);
+
+  document.getElementById('tBody').innerHTML = rows.map(r => {
+    const pct      = (Math.abs(r.res) / maxAbs * 100).toFixed(0);
+    const cor      = r.res >= 0 ? '#1fba8c' : '#e05b40';
+    const margStr  = r.marg !== null ? r.marg.toFixed(1) + '%' : '—';
+    const margCls  = r.marg === null ? 'neu' : r.marg >= 0 ? 'pos' : 'neg';
+    return `<tr>
+      <td>${r.cl}</td>
+      <td class="num" style="color:var(--green)">${fmt(r.e)}</td>
+      <td class="num" style="color:var(--red)">${fmt(r.s)}</td>
+      <td class="num" style="font-weight:700;color:${cor}">${fmt(r.res)}</td>
+      <td class="num"><span class="pill ${margCls}">${margStr}</span></td>
+      <td><div class="bar-wrap"><div class="bar-inline" style="width:${pct}%;background:${cor}"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Init ─────────────────────────────────────────
+(function init() {
+  const url   = sessionStorage.getItem('dash_url');
+  const token = sessionStorage.getItem('dash_token');
+  if (url && token) {
+    API_URL   = url;
+    API_TOKEN = token;
+    showApp();
+    loadData();
+  }
+})();
+</script>
+</body>
+</html>
